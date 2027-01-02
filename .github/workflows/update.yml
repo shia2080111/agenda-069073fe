@@ -1,0 +1,29 @@
+name: update-agenda
+on:
+  schedule:
+    - cron: '3,18,33,48 23,0-14 * * *'   # 北京时间 07:03–22:48 每15分钟(GitHub会丢run,加密补偿)
+  workflow_dispatch:
+concurrency: agenda
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Shanghai
+      SITE_DIR: ${{ github.workspace }}
+      PASSWORD_FILE: ${{ github.workspace }}/../.pw
+      ICS_URLS: ${{ secrets.ICS_URLS }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install cryptography
+      - run: |
+          printf '%s' "${{ secrets.AGENDA_PASSWORD }}" > "$PASSWORD_FILE"
+          git config user.name agenda-bot
+          git config user.email agenda-bot@users.noreply.github.com
+          python3 cloud/run_cloud.py
+      - name: trigger pages build
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
